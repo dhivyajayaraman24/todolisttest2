@@ -1,0 +1,331 @@
+{
+  "featureId": "FEAT-001",
+  "runId": "c37c35e7ab6543c8af9868e8e75fd438",
+  "accounts": [
+    {
+      "id": "acct-project-lead",
+      "email": "project.lead@example.test",
+      "persona": "project lead",
+      "role": "invited user",
+      "invited": true,
+      "active": true
+    },
+    {
+      "id": "acct-analyst",
+      "email": "analyst@example.test",
+      "persona": "analyst",
+      "role": "invited user",
+      "invited": true,
+      "active": true
+    },
+    {
+      "id": "acct-uninvited-visitor",
+      "email": "visitor@example.test",
+      "persona": "visitor",
+      "role": "uninvited requester",
+      "invited": false,
+      "active": false
+    },
+    {
+      "id": "acct-operations-coordinator",
+      "email": "operations.coordinator@example.test",
+      "persona": "operations coordinator",
+      "role": "invited user",
+      "invited": true,
+      "active": true
+    },
+    {
+      "id": "acct-product-manager",
+      "email": "product.manager@example.test",
+      "persona": "product manager",
+      "role": "invited user",
+      "invited": true,
+      "active": true
+    },
+    {
+      "id": "acct-delivery-owner",
+      "email": "delivery.owner@example.test",
+      "persona": "delivery owner",
+      "role": "invited user",
+      "invited": true,
+      "active": true
+    },
+    {
+      "id": "acct-team-member",
+      "email": "team.member@example.test",
+      "persona": "team member",
+      "role": "invited user",
+      "invited": true,
+      "active": true
+    }
+  ],
+  "links": [
+    {
+      "id": "link-project-lead-valid-unused",
+      "accountId": "acct-project-lead",
+      "state": "valid_unused",
+      "delivery": "available"
+    },
+    {
+      "id": "link-analyst-expired",
+      "accountId": "acct-analyst",
+      "state": "expired",
+      "delivery": "unavailable"
+    },
+    {
+      "id": "link-analyst-used",
+      "accountId": "acct-analyst",
+      "state": "used",
+      "delivery": "unavailable"
+    },
+    {
+      "id": "link-analyst-replacement",
+      "accountId": "acct-analyst",
+      "state": "replacement_valid_unused",
+      "delivery": "available_after_request"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task-project-lead-board-update",
+      "title": "Prepare board update",
+      "status": "open"
+    },
+    {
+      "id": "task-operations-coordinator-caterer-window",
+      "title": "Confirm caterer arrival window",
+      "status": "open"
+    },
+    {
+      "id": "task-product-manager-planning-notes",
+      "title": "Draft planning notes",
+      "status": "open"
+    },
+    {
+      "id": "task-delivery-owner-vendor-checklist",
+      "title": "Send vendor checklist",
+      "status": "open"
+    },
+    {
+      "id": "task-team-member-saved-brief",
+      "title": "Review partner briefing",
+      "status": "open"
+    },
+    {
+      "id": "task-team-member-completed-handoff",
+      "title": "Archive launch handoff",
+      "status": "completed"
+    }
+  ],
+  "taskOwnership": [
+    {
+      "taskId": "task-project-lead-board-update",
+      "accountId": "acct-project-lead"
+    },
+    {
+      "taskId": "task-operations-coordinator-caterer-window",
+      "accountId": "acct-operations-coordinator"
+    },
+    {
+      "taskId": "task-product-manager-planning-notes",
+      "accountId": "acct-product-manager"
+    },
+    {
+      "taskId": "task-delivery-owner-vendor-checklist",
+      "accountId": "acct-delivery-owner"
+    },
+    {
+      "taskId": "task-team-member-saved-brief",
+      "accountId": "acct-team-member"
+    },
+    {
+      "taskId": "task-team-member-completed-handoff",
+      "accountId": "acct-team-member"
+    }
+  ],
+  "conditions": [
+    {
+      "id": "condition-empty-task-list",
+      "type": "task_list",
+      "accountId": "acct-operations-coordinator",
+      "tasks": []
+    },
+    {
+      "id": "condition-list-load-failure",
+      "type": "service_failure",
+      "operation": "list_tasks",
+      "result": "temporary_failure"
+    },
+    {
+      "id": "condition-unconfirmed-create",
+      "type": "service_failure",
+      "operation": "create_task",
+      "title": "Call venue about access badges",
+      "result": "not_confirmed"
+    }
+  ],
+  "scenarios": {
+    "FAC-001": {
+      "title": "Invited user opens an unused invitation and lands on their saved list",
+      "accounts": [
+        "acct-project-lead"
+      ],
+      "links": [
+        "link-project-lead-valid-unused"
+      ],
+      "tasks": [
+        "task-project-lead-board-update"
+      ],
+      "reset": {
+        "signedInAccount": null,
+        "linkStates": {
+          "link-project-lead-valid-unused": "valid_unused"
+        },
+        "taskState": "seeded_for_account"
+      }
+    },
+    "FAC-002": {
+      "title": "Invalid invitations return to Sign in while fresh requests stay private",
+      "accounts": [
+        "acct-analyst",
+        "acct-uninvited-visitor"
+      ],
+      "links": [
+        "link-analyst-expired",
+        "link-analyst-used",
+        "link-analyst-replacement"
+      ],
+      "tasks": [],
+      "reset": {
+        "signedInAccount": null,
+        "linkStates": {
+          "link-analyst-expired": "expired",
+          "link-analyst-used": "used",
+          "link-analyst-replacement": "replacement_valid_unused"
+        },
+        "uninvitedRequestDelivery": "suppressed"
+      }
+    },
+    "FAC-003": {
+      "title": "Invited user adds an open task and sees useful group counts on each viewport",
+      "accounts": [
+        "acct-operations-coordinator"
+      ],
+      "links": [],
+      "tasks": [],
+      "conditions": [
+        "condition-empty-task-list"
+      ],
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "mutations": [
+        {
+          "operation": "create_task",
+          "task": {
+            "id": "task-operations-coordinator-caterer-window",
+            "title": "Confirm caterer arrival window",
+            "status": "open"
+          },
+          "accountId": "acct-operations-coordinator"
+        }
+      ],
+      "reset": {
+        "signedInAccount": "acct-operations-coordinator",
+        "taskState": "empty_for_account"
+      }
+    },
+    "FAC-004": {
+      "title": "Invited user corrects invalid titles and keeps status changes after refresh",
+      "accounts": [
+        "acct-product-manager"
+      ],
+      "links": [],
+      "tasks": [
+        "task-product-manager-planning-notes"
+      ],
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "mutations": [
+        {
+          "operation": "reject_blank_create",
+          "title": "   "
+        },
+        {
+          "operation": "reject_blank_rename",
+          "taskId": "task-product-manager-planning-notes",
+          "title": "   "
+        },
+        {
+          "operation": "rename_task",
+          "taskId": "task-product-manager-planning-notes",
+          "title": "Draft planning notes for Friday"
+        },
+        {
+          "operation": "set_status",
+          "taskId": "task-product-manager-planning-notes",
+          "status": "completed"
+        },
+        {
+          "operation": "set_status",
+          "taskId": "task-product-manager-planning-notes",
+          "status": "open"
+        }
+      ],
+      "reset": {
+        "signedInAccount": "acct-product-manager",
+        "taskState": "seeded_for_account"
+      }
+    },
+    "FAC-005": {
+      "title": "Invited user cancels and confirms deletion with saved results after refresh",
+      "accounts": [
+        "acct-delivery-owner"
+      ],
+      "links": [],
+      "tasks": [
+        "task-delivery-owner-vendor-checklist"
+      ],
+      "mutations": [
+        {
+          "operation": "cancel_delete",
+          "taskId": "task-delivery-owner-vendor-checklist"
+        },
+        {
+          "operation": "confirm_delete",
+          "taskId": "task-delivery-owner-vendor-checklist"
+        }
+      ],
+      "reset": {
+        "signedInAccount": "acct-delivery-owner",
+        "taskState": "seeded_for_account"
+      }
+    },
+    "FAC-006": {
+      "title": "Recoverable service problems show retry and avoid false success",
+      "accounts": [
+        "acct-team-member"
+      ],
+      "links": [],
+      "tasks": [
+        "task-team-member-saved-brief",
+        "task-team-member-completed-handoff"
+      ],
+      "conditions": [
+        "condition-list-load-failure",
+        "condition-unconfirmed-create"
+      ],
+      "reset": {
+        "signedInAccount": "acct-team-member",
+        "taskState": "seeded_for_account",
+        "serviceFailures": [
+          "condition-list-load-failure",
+          "condition-unconfirmed-create"
+        ]
+      }
+    }
+  }
+}
