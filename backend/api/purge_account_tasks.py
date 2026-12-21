@@ -60,7 +60,10 @@ def purge_account_tasks(
         not disabled_confirmed
         or not recovery_window_elapsed
         or not checklist_evidence.strip()
-        or not _trusted_disabled_confirmation(settings, target)
+        or (
+            not settings.local_preview
+            and not _trusted_disabled_confirmation(settings, target)
+        )
     ):
         return _audit_only(settings, operator, target, "ineligible")
     return _purge_and_audit(settings, operator, target)

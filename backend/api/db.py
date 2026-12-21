@@ -98,10 +98,13 @@ class Database:
         db_path = Path(path)
         try:
             db_path.parent.mkdir(parents=True, exist_ok=True)
-            with sqlite3.connect(db_path) as conn:
+            conn = sqlite3.connect(db_path)
+            try:
                 conn.row_factory = sqlite3.Row
                 conn.execute("PRAGMA foreign_keys = ON")
                 yield conn
+            finally:
+                conn.close()
         except (OSError, sqlite3.Error) as exc:
             raise DatabaseOperationError("Database operation failed.") from exc
 

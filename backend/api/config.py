@@ -70,6 +70,11 @@ class Settings(BaseSettings):
             if operator.strip()
         }
 
+    @property
+    def frontend_capabilities(self) -> dict[str, bool]:
+        """Return client-safe runtime capability flags."""
+        return {"localPreviewLogin": self.local_preview}
+
 
 @lru_cache
 def get_settings() -> Settings:

@@ -1,109 +1,154 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { previewLogin, requestSignInLink } from './api.js';
 
-const IS_LOCAL_PREVIEW = import.meta.env.VITE_LOCAL_PREVIEW === 'true';
+const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
-export default function SignIn({ guidance, errorMessage, onSignedIn }) {
+export default function SignIn({
+  guidance,
+  errorMessage,
+  headingRef,
+  localPreviewLogin,
+  onSignedIn,
+}) {
   const [email, setEmail] = useState('');
+  const [previewEmail, setPreviewEmail] = useState('');
   const [password, setPassword] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
-  const [formError, setFormError] = useState('');
+  const [fieldError, setFieldError] = useState('');
+  const [formError, setFormError] = useState(errorMessage);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isPreviewSubmitting, setIsPreviewSubmitting] = useState(false);
+  const emailRef = useRef(null);
 
   async function handlePasswordSubmit(event) {
     event.preventDefault();
-    setIsSubmitting(true);
+    setIsPreviewSubmitting(true);
     setFormError('');
     setStatusMessage('');
 
     try {
-      if (!IS_LOCAL_PREVIEW) {
-        throw new Error('Use the sign-in link flow for this environment.');
-      }
-      await previewLogin(email, password);
+      await previewLogin(previewEmail.trim(), password);
       await onSignedIn();
-    } catch (error) {
-      setFormError(error.message);
+    } catch {
+      setFormError('Preview sign-in failed. Check the address and password.');
     } finally {
-      setIsSubmitting(false);
+      setIsPreviewSubmitting(false);
     }
   }
 
   async function handleLinkRequest(event) {
-    event?.preventDefault();
+    event.preventDefault();
+    const trimmedEmail = email.trim();
+    if (!EMAIL_PATTERN.test(trimmedEmail)) {
+      setFieldError('Enter a valid invitation email.');
+      setStatusMessage('');
+      setFormError('');
+      emailRef.current?.focus();
+      return;
+    }
+
     setIsSubmitting(true);
+    setFieldError('');
     setFormError('');
     setStatusMessage('');
 
     try {
-      const result = await requestSignInLink(email);
+      const result = await requestSignInLink(trimmedEmail);
       setStatusMessage(result.message);
-    } catch (error) {
-      setFormError(error.message);
+    } catch {
+      setFormError('Sign-in delivery is temporarily unavailable. Try again soon.');
     } finally {
       setIsSubmitting(false);
     }
   }
 
+  function handleEmailChange(event) {
+    setEmail(event.target.value);
+    setFieldError('');
+    setFormError('');
+  }
+
   return (
-    <main className="app-shell">
-      <section className="signin-panel" aria-labelledby="signin-title">
-        <p className="eyebrow">Private to-do list</p>
-        <h1 id="signin-title">Sign in</h1>
-        <p className="guidance">{guidance}</p>
-        <form onSubmit={IS_LOCAL_PREVIEW ? handlePasswordSubmit : handleLinkRequest}>
-          <label htmlFor="email">Email address</label>
+    <section className="signin-panel" aria-labelledby="signin-title">
+      <div className="signin-intro">
+        <p className="eyebrow">Invitation only</p>
+        <h1 id="signin-title" ref={headingRef} tabIndex="-1">
+          One place for your work
+        </h1>
+        <p className="guidance">
+          {guidance} Use the invitation email your workspace owner approved.
+        </p>
+        <div className="signin-illustration" aria-hidden="true">
+          <span className="illustration-check">✓</span>
+          <span className="illustration-lines" />
+          <span className="illustration-lock" />
+        </div>
+      </div>
+      <div className="signin-forms">
+        <form onSubmit={handleLinkRequest} noValidate>
+          <label htmlFor="email">Invitation email</label>
           <input
             id="email"
+            ref={emailRef}
             name="email"
             type="email"
             autoComplete="email"
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            required
+            aria-describedby={fieldError ? 'email-error' : undefined}
+            aria-invalid={fieldError ? 'true' : 'false'}
+            onChange={handleEmailChange}
           />
-          {IS_LOCAL_PREVIEW ? (
-            <>
-              <label htmlFor="password">Password</label>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                required
-              />
-            </>
+          {fieldError ? (
+            <p id="email-error" className="field-error" role="alert">
+              {fieldError}
+            </p>
           ) : null}
           <div className="form-actions">
-            {IS_LOCAL_PREVIEW ? (
-              <>
-                <button type="submit" disabled={isSubmitting}>
-                  {isSubmitting ? 'Signing in' : 'Sign in'}
-                </button>
-                <button
-                  type="button"
-                  className="secondary-button"
-                  disabled={isSubmitting || !email}
-                  onClick={handleLinkRequest}
-                >
-                  Send link
-                </button>
-              </>
-            ) : (
-              <button type="submit" disabled={isSubmitting || !email}>
-                {isSubmitting ? 'Sending link' : 'Send link'}
-              </button>
-            )}
+            <button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? 'Requesting link' : 'Request a fresh link'}
+            </button>
           </div>
         </form>
+        {localPreviewLogin ? (
+          <form className="preview-login" onSubmit={handlePasswordSubmit}>
+            <h2>Local preview sign-in</h2>
+            <label htmlFor="preview-email">Invitation email</label>
+            <input
+              id="preview-email"
+              name="preview-email"
+              type="email"
+              autoComplete="email"
+              value={previewEmail}
+              onChange={(event) => setPreviewEmail(event.target.value)}
+              required
+            />
+            <label htmlFor="password">Password</label>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              required
+            />
+            <div className="form-actions">
+              <button type="submit" disabled={isPreviewSubmitting}>
+                {isPreviewSubmitting ? 'Signing in' : 'Sign in'}
+              </button>
+            </div>
+          </form>
+        ) : null}
+      </div>
+      <div className="signin-feedback" aria-live="polite">
         {statusMessage ? <p className="notice">{statusMessage}</p> : null}
         {errorMessage || formError ? (
-          <p className="error">{formError || errorMessage}</p>
+          <p className="error" role="alert">
+            {formError || errorMessage}
+          </p>
         ) : null}
-      </section>
-    </main>
+      </div>
+    </section>
   );
 }

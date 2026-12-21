@@ -22,7 +22,10 @@ def _configure_seed(monkeypatch, db_path: Path) -> None:
     monkeypatch.setenv("PREVIEW_SQLITE_PATH", str(db_path))
     monkeypatch.setenv("SEED_INITIAL_LOGIN", "true")
     monkeypatch.setenv("SEED_ADMIN_EMAIL", "manager@example.com")
-    monkeypatch.setenv("SEED_ADMIN_PASSWORD", "correct horse battery staple")
+    monkeypatch.setenv(  # nosec B105
+        "SEED_ADMIN_PASSWORD",
+        "correct horse battery staple",
+    )
     monkeypatch.setenv("SEED_ADMIN_ROLE", "owner")
     monkeypatch.delenv("DATABASE_URL", raising=False)
     get_settings.cache_clear()
@@ -40,13 +43,13 @@ def test_seed_is_idempotent_and_preserves_existing_password(
     db_path = tmp_path / "preview.sqlite3"
     _configure_seed(monkeypatch, db_path)
 
-    assert seed_main() == 0
+    assert seed_main() == 0  # nosec B101
     with sqlite3.connect(db_path) as conn:
         first_hash = conn.execute(
             "SELECT password_hash FROM preview_account",
         ).fetchone()[0]
 
-    assert seed_main() == 0
+    assert seed_main() == 0  # nosec B101
 
     with sqlite3.connect(db_path) as conn:
         account_count = conn.execute("SELECT COUNT(*) FROM preview_account").fetchone()
@@ -57,19 +60,19 @@ def test_seed_is_idempotent_and_preserves_existing_password(
             "SELECT password_hash FROM preview_account",
         ).fetchone()[0]
 
-    assert account_count[0] == 1
-    assert second_hash == first_hash
-    assert sorted(status for _, status in task_rows) == [
+    assert account_count[0] == 1  # nosec B101
+    assert second_hash == first_hash  # nosec B101
+    assert sorted(status for _, status in task_rows) == [  # nosec B101
         COMPLETED_STATUS,
         OPEN_STATUS,
         OPEN_STATUS,
     ]
-    assert {title for title, _ in task_rows} == {
+    assert {title for title, _ in task_rows} == {  # nosec B101
         "Confirm next week's opening hours",
         "Review the supplier invoice",
         "Send the stock order",
     }
-    assert all(
+    assert all(  # nosec B101
         "sample" not in title.lower()
         and "demo" not in title.lower()
         and "preview" not in title.lower()
@@ -84,14 +87,14 @@ def test_preview_login_and_task_mutations_use_seeded_owner(
     """feature_id=c37c35e7ab6543c8af9868e8e75fd438; task_id=TASK-002; acceptance_criterion=AC-005; verifies seeded credentials sign in with the password helper and tasks can be renamed, completed, reopened, deleted and added."""
     db_path = tmp_path / "preview.sqlite3"
     _configure_seed(monkeypatch, db_path)
-    assert seed_main() == 0
+    assert seed_main() == 0  # nosec B101
     client = TestClient(app)
 
     login = client.post(
         "/api/preview/login",
         json={
             "email": "manager@example.com",
-            "password": "correct horse battery staple",
+            "password": "correct horse battery staple",  # nosec B105
         },
     )
     csrf_token = _csrf(login)
@@ -123,12 +126,12 @@ def test_preview_login_and_task_mutations_use_seeded_owner(
         headers={"X-CSRF-Token": csrf_token},
     )
 
-    assert login.status_code == 200
-    assert renamed.json()["title"] == "Review the updated supplier invoice"
-    assert completed.json()["status"] == COMPLETED_STATUS
-    assert reopened.json()["status"] == OPEN_STATUS
-    assert created.status_code == 201
-    assert deleted.status_code == 204
+    assert login.status_code == 200  # nosec B101
+    assert renamed.json()["title"] == "Review the updated supplier invoice"  # nosec B101
+    assert completed.json()["status"] == COMPLETED_STATUS  # nosec B101
+    assert reopened.json()["status"] == OPEN_STATUS  # nosec B101
+    assert created.status_code == 201  # nosec B101
+    assert deleted.status_code == 204  # nosec B101
 
 
 def test_seed_uses_one_sqlite_store_and_reports_failures(
@@ -139,7 +142,7 @@ def test_seed_uses_one_sqlite_store_and_reports_failures(
     db_path = tmp_path / "preview.sqlite3"
     _configure_seed(monkeypatch, db_path)
 
-    assert seed_main() == 0
+    assert seed_main() == 0  # nosec B101
     with sqlite3.connect(db_path) as conn:
         account_count = conn.execute("SELECT COUNT(*) FROM preview_account").fetchone()
         task_count = conn.execute("SELECT COUNT(*) FROM task").fetchone()
@@ -149,9 +152,9 @@ def test_seed_uses_one_sqlite_store_and_reports_failures(
     monkeypatch.setenv("PREVIEW_SQLITE_PATH", str(blocker / "db.sqlite3"))
     get_settings.cache_clear()
 
-    assert account_count[0] == 1
-    assert task_count[0] == 3
-    assert seed_main() == 1
+    assert account_count[0] == 1  # nosec B101
+    assert task_count[0] == 3  # nosec B101
+    assert seed_main() == 1  # nosec B101
 
 
 def test_manifest_seed_and_credentials_route_are_gated(
@@ -175,17 +178,17 @@ def test_manifest_seed_and_credentials_route_are_gated(
     get_settings.cache_clear()
     visible = client.get("/api/preview/login-credentials")
 
-    assert manifest["seed"] == {
+    assert manifest["seed"] == {  # nosec B101
         "enabled": True,
         "command": "python -m api.seed_demo_access",
         "workdir": "backend",
         "showLoginCredentials": False,
     }
-    assert manifest["showLoginCredentials"] is False
-    assert "login-credentials" not in frontend_source
-    assert hidden.status_code == 404
-    assert visible.status_code == 200
-    assert visible.headers["cache-control"] == "no-store"
+    assert manifest["showLoginCredentials"] is False  # nosec B101
+    assert "login-credentials" not in frontend_source  # nosec B101
+    assert hidden.status_code == 404  # nosec B101
+    assert visible.status_code == 200  # nosec B101
+    assert visible.headers["cache-control"] == "no-store"  # nosec B101
 
 
 def test_operator_purge_respects_eligibility_and_keeps_content_free_audit(
@@ -236,9 +239,9 @@ def test_operator_purge_respects_eligibility_and_keeps_content_free_audit(
             for row in conn.execute("SELECT outcome FROM purge_audit ORDER BY rowid")
         ]
 
-    assert ineligible == "ineligible"
-    assert eligible == "purged"
-    assert target_tasks == 0
-    assert other_tasks == 1
-    assert outcomes == ["ineligible", "purged"]
-    assert "title" not in audit_columns
+    assert ineligible == "ineligible"  # nosec B101
+    assert eligible == "purged"  # nosec B101
+    assert target_tasks == 0  # nosec B101
+    assert other_tasks == 1  # nosec B101
+    assert outcomes == ["ineligible", "purged"]  # nosec B101
+    assert "title" not in audit_columns  # nosec B101
