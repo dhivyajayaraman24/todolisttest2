@@ -1,0 +1,77 @@
+schema_version: repo-map.v1
+commit: 49190d4                      # repo commit this map describes; a mismatch flags a stale map
+
+protected:                           # paths the coding agent must not edit
+  - .codex/
+  - docs/prd.md
+  - docs/ard.md
+
+layers:
+  backend:
+    backend/api/__init__.py: "FastAPI package marker for the private to-do list backend."
+    backend/api/auth.py: "Authentication API: POST /api/auth/link, GET /api/auth/callback, get_request_identity(), require_csrf(), email validation, rate limiting and safe redirects."
+    backend/api/config.py: "Environment-backed Settings model; defines provider, cookie, database, local preview, seed and purge configuration plus get_settings()."
+    backend/api/db.py: "Shared database helper; resolves PostgreSQL or preview SQLite URLs, opens connections, binds SQL placeholders and applies task/preview migrations."
+    backend/api/identity_provider.py: "Managed identity provider adapter; requests fresh links, exchanges callback proofs, verifies sessions, checks disabled accounts and sanitizes provider failures."
+    backend/api/main.py: "FastAPI entry point; create_app() registers auth, preview and task routers, strips callback proofs from scope, and exposes /api/health and /api/capabilities."
+    backend/api/preview_auth.py: "Local BuildIQ preview auth routes; hashes/verifies PBKDF2 passwords, logs in seeded preview accounts, gates credential disclosure and resolves preview sessions."
+    backend/api/purge_account_tasks.py: "Operator-only purge command; validates operator and disabled-account eligibility, deletes target tasks and writes content-free purge_audit rows."
+    backend/api/seed_demo_access.py: "Idempotent preview seed command; creates the configured login account, hashes its password and seeds realistic open/completed tasks without duplication."
+    backend/api/task_repository.py: "Owner-scoped task data layer; defines TaskRecord, status constants, utc_now(), normalize_title() and CRUD methods over the shared database."
+    backend/api/tasks.py: "Authenticated task REST endpoints: GET/POST /api/tasks, PATCH/DELETE /api/tasks/{task_id}; validates payloads, enforces identity and CSRF, and returns safe errors."
+    backend/migrations/001_tasks_and_purge_audit.sql: "Idempotent SQL schema for task rows, owner/status index and content-free purge_audit records."
+
+  frontend:
+    frontend/index.html: "Vite HTML shell; sets viewport/description/title and mounts the React app at #root."
+    frontend/src/App.jsx: "Top-level React app; bootstraps capabilities/tasks, routes loading/sign-in/error/list states, manages theme and renders the shared app shell."
+    frontend/src/SignIn.jsx: "Invitation and local-preview sign-in UI; validates email, requests fresh links, submits preview credentials and renders safe feedback without credential cards."
+    frontend/src/TaskDialog.jsx: "Accessible rename/delete modal; traps focus, supports Escape cancel, validates nonblank titles and reports pending/error states."
+    frontend/src/TaskList.jsx: "Signed-in task workspace; creates, renames, completes, reopens, deletes, refreshes and groups open/completed tasks with counts and feedback."
+    frontend/src/api.js: "Same-origin API client; reads CSRF cookie, wraps fetch(), maps safe error messages and exposes auth, preview and task request helpers."
+    frontend/src/main.jsx: "React bootstrap; reads signin callback reason from the URL and mounts App under React StrictMode."
+    frontend/src/styles.css: "Responsive light/dark styling for the app shell, sign-in forms, task list, modal, alerts, buttons and mobile layouts."
+
+  tests:
+    backend/tests/conftest.py: "pytest setup; adds backend root to sys.path and fixes anyio tests to the asyncio backend."
+    backend/tests/test_auth_scaffold.py: "Backend auth scaffold tests for /api/health, fresh-link acknowledgements, callback cookies, live session checks, CSRF and unconfigured provider behavior."
+    backend/tests/test_managed_auth.py: "Managed-auth tests for valid/expired/used links, replacement requests, disabled/provider-failure denial, task isolation and hosted preview route blocking."
+    backend/tests/test_purge.py: "Purge tests covering authorized-operator checks, disabled-account eligibility, task deletion and content-free audit rows."
+    backend/tests/test_seed_demo_access.py: "Preview seed tests for idempotency in SQLite/DATABASE_URL modes and seeded preview login sharing the task API store."
+    backend/tests/test_task002_seed_preview_tasks.py: "TASK-002 integration tests for seeding, preview login, task mutations, shared SQLite fallback, credential gating and purge behavior."
+    backend/tests/test_task_contract.py: "Task API contract tests for create/list/persist/delete, blank and client-owned field rejection, cross-account 404s and CSRF denial."
+    e2e/features/feat-001-private-to-do-list-with-login.feature: "Gherkin scenarios for FEAT-001 covering invitation sign-in, fresh-link recovery, task CRUD, refresh persistence and service recovery."
+    e2e/fixtures/feat-001-private-to-do-list-with-login.seed.json: "Playwright seed fixture defining accounts, links, tasks, ownership, failure conditions and FAC scenario mappings."
+    e2e/support/global-setup.ts: "Playwright global setup; resets the seeded preview database before the suite."
+    e2e/support/helpers.ts: "Playwright helper library; loads fixtures, resets seed data, signs in, opens invitations, locates task sections/items and selects desktop/mobile viewports."
+    e2e/support/mock-identity-provider.mjs: "Local mock identity provider server; implements health, callback exchange, session verification and fresh-link endpoints for Playwright."
+    e2e/support/seed_preview.py: "Playwright SQLite seed script; applies task and preview schemas, recreates active accounts and scenario tasks, and hashes the preview password."
+    e2e/tests/feat-001/fac-001.spec.ts: "Playwright FAC-001 test for unused invitation sign-in and opening the project lead's saved task list."
+    e2e/tests/feat-001/fac-002.spec.ts: "Playwright FAC-002 test for expired/used invitations, generic fresh-link acknowledgements, replacement link access and uninvited denial."
+    e2e/tests/feat-001/fac-003.spec.ts: "Playwright FAC-003 desktop/mobile test for empty guidance, adding a task and open/completed counts."
+    e2e/tests/feat-001/fac-004.spec.ts: "Playwright FAC-004 desktop/mobile test for blank-title rejection, rename, complete, reopen and refresh persistence."
+    e2e/tests/feat-001/fac-005.spec.ts: "Playwright FAC-005 test for canceling deletion, confirming deletion and absence after refresh."
+    e2e/tests/feat-001/fac-006.spec.ts: "Playwright FAC-006 test for list retry recovery and failed create avoiding false success."
+    frontend/src/__tests__/TaskViews.test.jsx: "React Testing Library task-view tests for CRUD flows, blank-title validation, retry recovery, sign-in guidance and refresh reconciliation."
+    frontend/src/__tests__/api.test.jsx: "Frontend API client tests for relative task/auth routes, CSRF headers, preview login calls and sanitized error mapping."
+    frontend/src/__tests__/styleMock.cjs: "Jest CSS module stub used by moduleNameMapper during frontend tests."
+    frontend/src/contract.test.cjs: "Source-level Jest contract tests for same-origin API/proxy behavior, sign-in copy, task operations and explicit failure states."
+
+  config:
+    .gitignore: "Repository ignore rules for dependencies, builds, caches, coverage, local databases, environment files, logs and harness validation artifacts."
+    backend/.bandit: "Bandit configuration excluding backend tests from Python security scanning."
+    backend/requirements.txt: "Backend Python dependencies for FastAPI, uvicorn, pydantic-settings, httpx, psycopg and pytest tooling."
+    buildiq.preview.json: "BuildIQ Preview Contract v1; declares FastAPI and React processes plus the backend seed command with hidden generated credentials."
+    e2e/.gitignore: "Playwright ignore rules for reports, temporary files, local databases and e2e node_modules."
+    e2e/package.json: "Playwright package metadata; defines the test script and pinned @playwright/test dev dependency."
+    e2e/playwright.config.ts: "Playwright configuration; starts mock provider, backend and frontend web servers, sets SQLite preview env and runs Chromium tests."
+    frontend/eslint.config.js: "Flat ESLint configuration for JS/JSX/CJS with browser, node, jest, React Hooks and React Refresh rules."
+    frontend/jest.config.cjs: "Jest configuration for jsdom, babel-jest transforms, CSS stubbing, coverage collection and test matching."
+    frontend/package.json: "Frontend npm metadata; defines Vite dev/build/preview and Jest test scripts with React, Vite, ESLint and testing dependencies."
+    frontend/vite.config.js: "Vite React configuration; enables the React plugin and proxies same-origin /api calls to the local FastAPI server."
+
+  docs:
+    README.md: "Project README; names the todolisttrak application."
+    context/repo-map.yaml: "Repository map; documents every eligible tracked file by layer with protected paths and the commit it describes."
+    docs/ard.md: "Architecture requirements document for the private to-do list; defines drivers, components, managed identity/PostgreSQL decisions, APIs and operations."
+    docs/launch-and-operations.md: "Launch and operations checklist; documents setup, staging/production controls, functional verification, launch measurement, monitoring, recovery and purge steps."
+    docs/prd.md: "Product requirements document for the private to-do list; defines scope, personas, functional/privacy requirements, journeys, risks and rollout success criteria."
