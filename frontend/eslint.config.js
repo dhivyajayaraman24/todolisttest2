@@ -49,4 +49,13 @@ export default [
       sourceType: 'commonjs',
     },
   },
+  {
+    files: ['**/*.test.jsx'],
+    languageOptions: {
+      globals: {
+        ...globals.browser,
+        ...globals.jest,
+      },
+    },
+  },
 ];

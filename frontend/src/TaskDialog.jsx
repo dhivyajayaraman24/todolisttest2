@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 export default function TaskDialog({ mode, task, onCancel, onConfirm }) {
   const [title, setTitle] = useState(task.title);
@@ -7,6 +7,8 @@ export default function TaskDialog({ mode, task, onCancel, onConfirm }) {
   const dialogRef = useRef(null);
   const titleRef = useRef(null);
   const cancelRef = useRef(null);
+  const titleInputId = useId();
+  const titleErrorId = useId();
   const isDelete = mode === 'delete';
 
   async function handleSubmit(event) {
@@ -98,12 +100,12 @@ export default function TaskDialog({ mode, task, onCancel, onConfirm }) {
             </p>
           ) : (
             <>
-              <label htmlFor="task-title">Task title</label>
+              <label htmlFor={titleInputId}>Task title</label>
               <input
-                id="task-title"
+                id={titleInputId}
                 ref={titleRef}
                 value={title}
-                aria-describedby={errorMessage ? 'task-title-error' : undefined}
+                aria-describedby={errorMessage ? titleErrorId : undefined}
                 aria-invalid={errorMessage ? 'true' : 'false'}
                 onChange={(event) => {
                   setTitle(event.target.value);
@@ -113,7 +115,7 @@ export default function TaskDialog({ mode, task, onCancel, onConfirm }) {
             </>
           )}
           {errorMessage ? (
-            <p id="task-title-error" className="field-error" role="alert">
+            <p id={titleErrorId} className="field-error" role="alert">
               {errorMessage}
             </p>
           ) : null}
