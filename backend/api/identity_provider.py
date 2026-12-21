@@ -117,6 +117,16 @@ class ManagedIdentityProvider:
             raise IdentityVerificationError
         return VerifiedIdentity(account_id=account_id)
 
+    def account_is_disabled(self, account_id: str) -> bool:
+        """Ask the provider for current disabled-account purge eligibility."""
+        if not self._is_configured():
+            raise IdentityVerificationError
+        data = self._post_provider_sync(
+            self._settings.identity_provider_account_status_path,
+            {"accountId": account_id, "purpose": "purge-disabled-check"},
+        )
+        return bool(data.get("disabled"))
+
     def _is_configured(self) -> bool:
         return bool(
             self._settings.identity_provider_url
@@ -143,6 +153,29 @@ class ManagedIdentityProvider:
                     headers=headers,
                     json=payload,
                 )
+                response.raise_for_status()
+                data = response.json()
+        except (httpx.HTTPError, ValueError) as exc:
+            raise IdentityVerificationError from exc
+        if not isinstance(data, dict):
+            raise IdentityVerificationError
+        return data
+
+    def _post_provider_sync(
+        self,
+        path: str,
+        payload: dict[str, str],
+    ) -> dict[str, Any]:
+        url = urljoin(f"{self._settings.identity_provider_url.rstrip('/')}/", path)
+        headers = {
+            "Authorization": f"Bearer {self._settings.identity_provider_api_key}",
+            "Content-Type": "application/json",
+            "X-Request-Nonce": secrets.token_urlsafe(32),
+        }
+        timeout = self._settings.identity_provider_timeout_seconds
+        try:
+            with httpx.Client(timeout=timeout) as client:
+                response = client.post(url, headers=headers, json=payload)
                 response.raise_for_status()
                 data = response.json()
         except (httpx.HTTPError, ValueError) as exc:

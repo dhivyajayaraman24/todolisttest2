@@ -79,8 +79,10 @@ label {
 input {
   border: 1px solid #b8b2a7;
   border-radius: 6px;
+  margin-bottom: 16px;
   min-width: 0;
   padding: 12px 14px;
+  width: 100%;
 }
 
 button {
@@ -96,6 +98,28 @@ button {
 button:disabled {
   cursor: wait;
   opacity: 0.72;
+}
+
+.secondary-button {
+  background: #ffffff;
+  border: 1px solid #9ba39e;
+  color: #263531;
+}
+
+.danger-button {
+  background: #8f2f24;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.add-task-form {
+  border-bottom: 1px solid #ded8cc;
+  margin-bottom: 24px;
+  padding-bottom: 24px;
 }
 
 .notice,
@@ -116,6 +140,94 @@ button:disabled {
   color: #963727;
 }
 
+.task-shell {
+  align-items: flex-start;
+}
+
+.task-panel {
+  background: #ffffff;
+  border: 1px solid #ded8cc;
+  border-radius: 8px;
+  box-shadow: 0 20px 50px rgb(32 33 36 / 10%);
+  margin: 0 auto;
+  max-width: 880px;
+  padding: 32px;
+  width: 100%;
+}
+
+.task-header {
+  align-items: flex-start;
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.task-section {
+  margin-top: 24px;
+}
+
+h2 {
+  font-size: 1.05rem;
+  margin: 0 0 12px;
+}
+
+.empty-state {
+  color: #5f6368;
+  margin: 0;
+}
+
+.task-items {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.task-item {
+  align-items: center;
+  border: 1px solid #ded8cc;
+  border-radius: 8px;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: 12px;
+}
+
+.task-item span {
+  overflow-wrap: anywhere;
+}
+
+.task-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.task-actions button {
+  padding: 8px 10px;
+}
+
+.dialog-backdrop {
+  align-items: center;
+  background: rgb(32 33 36 / 46%);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  padding: 20px;
+  position: fixed;
+}
+
+.dialog {
+  background: #ffffff;
+  border-radius: 8px;
+  max-width: 480px;
+  padding: 24px;
+  width: min(100%, 480px);
+}
+
 @media (max-width: 560px) {
   .app-shell {
     align-items: flex-start;
@@ -131,5 +243,22 @@ button:disabled {
 
   .form-row {
     grid-template-columns: 1fr;
+  }
+
+  .task-panel {
+    padding: 24px;
+  }
+
+  .task-header,
+  .task-item {
+    grid-template-columns: 1fr;
+  }
+
+  .task-header {
+    display: grid;
+  }
+
+  .task-actions {
+    justify-content: flex-start;
   }
 }
