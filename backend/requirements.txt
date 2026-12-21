@@ -6,3 +6,4 @@ psycopg[binary]
 pytest
 pytest-cov
 pytest-json-report
+anyio

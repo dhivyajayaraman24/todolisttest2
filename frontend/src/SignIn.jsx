@@ -113,7 +113,7 @@ export default function SignIn({
         {localPreviewLogin ? (
           <form className="preview-login" onSubmit={handlePasswordSubmit}>
             <h2>Local preview sign-in</h2>
-            <label htmlFor="preview-email">Invitation email</label>
+            <label htmlFor="preview-email">Local preview email</label>
             <input
               id="preview-email"
               name="preview-email"
