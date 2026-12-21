@@ -6,8 +6,9 @@ from fastapi import FastAPI, Request, Response
 from pydantic import BaseModel
 
 from .auth import router as auth_router
-from .config import get_settings
+from .config import Settings, get_settings
 from .identity_provider import create_identity_provider
+from .tasks import router as tasks_router
 
 
 class HealthResponse(BaseModel):
@@ -16,9 +17,27 @@ class HealthResponse(BaseModel):
     status: str
 
 
-app = FastAPI(title="Private To-Do List API", docs_url=None, redoc_url=None)
-app.state.identity_provider = create_identity_provider(get_settings())
-app.include_router(auth_router)
+def create_app(settings: Settings | None = None) -> FastAPI:
+    """Create the API app with preview routes only in local preview."""
+    resolved_settings = settings or get_settings()
+    application = FastAPI(
+        title="Private To-Do List API",
+        docs_url=None,
+        redoc_url=None,
+    )
+    application.state.identity_provider = create_identity_provider(
+        resolved_settings,
+    )
+    application.include_router(auth_router)
+    if resolved_settings.local_preview:
+        from .preview_auth import router as preview_router
+
+        application.include_router(preview_router)
+    application.include_router(tasks_router)
+    return application
+
+
+app = create_app()
 
 
 @app.middleware("http")

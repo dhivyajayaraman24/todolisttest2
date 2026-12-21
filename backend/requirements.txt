@@ -2,6 +2,7 @@ fastapi
 uvicorn[standard]
 pydantic-settings
 httpx
+psycopg[binary]
 pytest
 pytest-cov
 pytest-json-report

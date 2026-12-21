@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
-import { requestSignInLink } from './api.js';
+import { fetchTasks } from './api.js';
+import SignIn from './SignIn.jsx';
+import TaskList from './TaskList.jsx';
 import './styles.css';
 
 const SIGN_IN_REASONS = {
@@ -10,55 +12,92 @@ const SIGN_IN_REASONS = {
 };
 
 export default function App({ initialReason = '' }) {
-  const [email, setEmail] = useState('');
-  const [statusMessage, setStatusMessage] = useState('');
+  const [tasks, setTasks] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSignedIn, setIsSignedIn] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const guidance =
-    SIGN_IN_REASONS[initialReason] || 'Sign in with your invitation link.';
+    SIGN_IN_REASONS[initialReason] || 'Sign in to manage your private list.';
 
-  async function handleSubmit(event) {
-    event.preventDefault();
-    setIsSubmitting(true);
+  async function loadTasks({ showLoading = true } = {}) {
+    if (showLoading) {
+      setIsLoading(true);
+    }
     setErrorMessage('');
-    setStatusMessage('');
-
     try {
-      const result = await requestSignInLink(email);
-      setStatusMessage(result.message);
+      const result = await fetchTasks();
+      setTasks(result);
+      setIsSignedIn(true);
     } catch (error) {
-      setErrorMessage(error.message);
+      if (error.status === 401) {
+        setIsSignedIn(false);
+      } else {
+        setErrorMessage(error.message);
+      }
     } finally {
-      setIsSubmitting(false);
+      setIsLoading(false);
     }
   }
 
+  useEffect(() => {
+    let isCurrent = true;
+
+    fetchTasks()
+      .then((result) => {
+        if (isCurrent) {
+          setTasks(result);
+          setIsSignedIn(true);
+        }
+      })
+      .catch((error) => {
+        if (!isCurrent) {
+          return;
+        }
+        if (error.status === 401) {
+          setIsSignedIn(false);
+        } else {
+          setErrorMessage(error.message);
+        }
+      })
+      .finally(() => {
+        if (isCurrent) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
+
+  if (isLoading) {
+    return (
+      <main className="app-shell">
+        <section className="signin-panel" aria-label="Loading">
+          <p className="guidance">Loading your list.</p>
+        </section>
+      </main>
+    );
+  }
+
+  if (!isSignedIn) {
+    return (
+      <SignIn
+        guidance={guidance}
+        errorMessage={errorMessage}
+        onSignedIn={() => loadTasks({ showLoading: false })}
+      />
+    );
+  }
+
   return (
-    <main className="app-shell">
-      <section className="signin-panel" aria-labelledby="signin-title">
-        <p className="eyebrow">Private to-do list</p>
-        <h1 id="signin-title">Sign in</h1>
-        <p className="guidance">{guidance}</p>
-        <form onSubmit={handleSubmit}>
-          <label htmlFor="email">Email address</label>
-          <div className="form-row">
-            <input
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              required
-            />
-            <button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? 'Sending' : 'Send link'}
-            </button>
-          </div>
-        </form>
-        {statusMessage ? <p className="notice">{statusMessage}</p> : null}
-        {errorMessage ? <p className="error">{errorMessage}</p> : null}
-      </section>
+    <main className="app-shell task-shell">
+      <TaskList
+        tasks={tasks}
+        onTasksChange={setTasks}
+        onReload={loadTasks}
+        errorMessage={errorMessage}
+      />
     </main>
   );
 }

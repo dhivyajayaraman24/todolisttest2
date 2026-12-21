@@ -20,6 +20,7 @@ from .identity_provider import (
     ManagedIdentityProvider,
     VerifiedIdentity,
 )
+from .preview_auth import get_preview_identity
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -176,6 +177,10 @@ async def get_request_identity(
     settings: SettingsDependency,
 ) -> VerifiedIdentity:
     """Return a stable provider account ID after a live active-session check."""
+    preview_identity = await get_preview_identity(request, settings)
+    if preview_identity is not None:
+        return preview_identity
+
     session_id = request.cookies.get(settings.auth_cookie_name)
     if not session_id:
         raise HTTPException(

@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     identity_provider_link_path: str = "/invitations/fresh-link"
     identity_provider_callback_path: str = "/callbacks/exchange"
     identity_provider_session_path: str = "/sessions/verify"
+    identity_provider_account_status_path: str = "/accounts/status"
     invited_user_emails: str = ""
     auth_cookie_name: str = "managed_session"
     csrf_cookie_name: str = "csrf_token"
@@ -30,6 +31,16 @@ class Settings(BaseSettings):
     cookie_samesite: str = "lax"
     link_request_limit: int = Field(default=3, ge=1)
     link_request_window_seconds: int = Field(default=300, ge=1)
+    database_url: str = ""
+    local_preview: bool = False
+    preview_sqlite_path: str = "var/local-preview.sqlite3"
+    show_login_credentials: bool = False
+    seed_admin_email: str = ""
+    seed_admin_password: str = ""
+    seed_admin_role: str = "owner"
+    seed_initial_login: bool = False
+    seed_admin_force_reset: bool = False
+    authorized_purge_operators: str = ""
 
     @field_validator("cookie_samesite")
     @classmethod
@@ -48,6 +59,15 @@ class Settings(BaseSettings):
             email.strip().lower()
             for email in self.invited_user_emails.split(",")
             if email.strip()
+        }
+
+    @property
+    def authorized_operators(self) -> set[str]:
+        """Return normalized operator identifiers allowed to purge tasks."""
+        return {
+            operator.strip().lower()
+            for operator in self.authorized_purge_operators.split(",")
+            if operator.strip()
         }
 
 
