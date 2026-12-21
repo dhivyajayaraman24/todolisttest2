@@ -28,7 +28,7 @@ class FakeProvider:
             status=CallbackStatus.ESTABLISHED,
             account_id="provider-account-123",
             session_id="provider-session-123",
-            csrf_token="csrf-token-123",
+            csrf_token="csrf-token-123",  # nosec B106
         )
         self.identity: VerifiedIdentity | None = VerifiedIdentity(
             account_id="provider-account-123",
@@ -59,8 +59,8 @@ def test_health_route_responds_without_private_data() -> None:
     """feature_id=c37c35e7ab6543c8af9868e8e75fd438; task_id=TASK-001; acceptance_criterion=AC-001; verifies /api/health readiness contract."""
     response = TestClient(app).get("/api/health")
 
-    assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    assert response.status_code == 200  # nosec B101
+    assert response.json() == {"status": "ok"}  # nosec B101
 
 
 def test_fresh_link_acknowledges_valid_email_generically() -> None:
@@ -70,12 +70,12 @@ def test_fresh_link_acknowledges_valid_email_generically() -> None:
 
     response = client.post("/api/auth/link", json={"email": "USER@example.com"})
 
-    assert response.status_code == 200
-    assert response.json() == {
+    assert response.status_code == 200  # nosec B101
+    assert response.json() == {  # nosec B101
         "ok": True,
         "message": "If this address can sign in, a fresh link will arrive shortly.",
     }
-    assert provider.requested_links == ["user@example.com"]
+    assert provider.requested_links == ["user@example.com"]  # nosec B101
 
 
 def test_callback_sets_secure_session_cookies_on_provider_success() -> None:
@@ -85,10 +85,10 @@ def test_callback_sets_secure_session_cookies_on_provider_success() -> None:
 
     response = client.get("/api/auth/callback?proof=ok", follow_redirects=False)
 
-    assert response.status_code == 303
-    assert response.headers["location"] == "http://localhost:5173"
-    assert response.cookies["managed_session"] == "provider-session-123"
-    assert response.cookies["csrf_token"] == "csrf-token-123"
+    assert response.status_code == 303  # nosec B101
+    assert response.headers["location"] == "http://localhost:5173"  # nosec B101
+    assert response.cookies["managed_session"] == "provider-session-123"  # nosec B101
+    assert response.cookies["csrf_token"] == "csrf-token-123"  # nosec B101
 
 
 def test_callback_redirects_to_fresh_link_guidance_on_invalid_proof() -> None:
@@ -98,9 +98,9 @@ def test_callback_redirects_to_fresh_link_guidance_on_invalid_proof() -> None:
 
     response = client.get("/api/auth/callback?proof=bad", follow_redirects=False)
 
-    assert response.status_code == 303
-    assert response.headers["location"].endswith("?signin=expired")
-    assert "managed_session" not in response.cookies
+    assert response.status_code == 303  # nosec B101
+    assert response.headers["location"].endswith("?signin=expired")  # nosec B101
+    assert "managed_session" not in response.cookies  # nosec B101
 
 
 @pytest.mark.anyio
@@ -125,9 +125,9 @@ async def test_identity_dependency_checks_provider_each_time() -> None:
     first = await get_request_identity(request, provider, settings)
     second = await get_request_identity(request, provider, settings)
 
-    assert first.account_id == "provider-account-123"
-    assert second.account_id == "provider-account-123"
-    assert provider.verified_sessions == [
+    assert first.account_id == "provider-account-123"  # nosec B101
+    assert second.account_id == "provider-account-123"  # nosec B101
+    assert provider.verified_sessions == [  # nosec B101
         "provider-session-123",
         "provider-session-123",
     ]
@@ -160,8 +160,8 @@ async def test_identity_dependency_distinguishes_auth_and_provider_failure() -> 
     with pytest.raises(HTTPException) as temporary:
         await get_request_identity(request, provider, settings)
 
-    assert inactive.value.status_code == 401
-    assert temporary.value.status_code == 503
+    assert inactive.value.status_code == 401  # nosec B101
+    assert temporary.value.status_code == 503  # nosec B101
 
 
 @pytest.mark.anyio
@@ -183,7 +183,7 @@ async def test_csrf_dependency_accepts_matching_double_submit_token() -> None:
         },
     )
 
-    assert await require_csrf(request, Response(), settings) is None
+    assert await require_csrf(request, Response(), settings) is None  # nosec B101
 
 
 @pytest.mark.anyio
@@ -194,6 +194,6 @@ async def test_identity_provider_without_configuration_does_not_simulate_auth() 
     await provider.request_fresh_link("invited@example.com")
     exchange = await provider.exchange_callback_proof("valid-invitation-proof")
 
-    assert exchange.status is CallbackStatus.TEMPORARY_FAILURE
+    assert exchange.status is CallbackStatus.TEMPORARY_FAILURE  # nosec B101
     with pytest.raises(IdentityVerificationError):
         await provider.verify_session("provider-session-123")

@@ -1,3 +1,6 @@
+const GENERIC_LINK_ACKNOWLEDGEMENT =
+  'If this address is eligible, we\u2019ll send a fresh sign-in link.';
+
 function readCookie(name) {
   const prefix = `${name}=`;
   const cookie = document.cookie
@@ -10,44 +13,72 @@ async function parseJsonResponse(response) {
   if (response.status === 204) {
     return null;
   }
-  return response.json();
+
+  try {
+    return await response.json();
+  } catch {
+    return null;
+  }
+}
+
+function messageForStatus(status, fallback) {
+  if (status === 401) {
+    return 'Sign in is required.';
+  }
+  if (status === 403) {
+    return 'This request could not be verified. Refresh and try again.';
+  }
+  if (status === 422) {
+    return fallback || 'Check the highlighted fields and try again.';
+  }
+  if (status >= 500) {
+    return 'The service is temporarily unavailable. Try again in a moment.';
+  }
+  return fallback || 'The request could not be completed.';
 }
 
 async function request(path, options = {}) {
+  const method = options.method || 'GET';
   const response = await fetch(path, {
     ...options,
+    credentials: 'same-origin',
     headers: {
       ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-      ...(options.method && options.method !== 'GET'
-        ? { 'X-CSRF-Token': readCookie('csrf_token') }
-        : {}),
+      ...(method !== 'GET' ? { 'X-CSRF-Token': readCookie('csrf_token') } : {}),
       ...(options.headers || {}),
     },
   });
+  const body = await parseJsonResponse(response);
 
   if (!response.ok) {
-    const error = new Error('The request could not be completed.');
+    const detail = typeof body?.detail === 'string' ? body.detail : '';
+    const error = new Error(messageForStatus(response.status, detail));
     error.status = response.status;
     throw error;
   }
 
-  return parseJsonResponse(response);
+  return body;
+}
+
+export async function fetchCapabilities() {
+  try {
+    const capabilities = await request('/api/capabilities');
+    return {
+      localPreviewLogin: capabilities?.localPreviewLogin === true,
+    };
+  } catch {
+    return { localPreviewLogin: false };
+  }
 }
 
 export async function requestSignInLink(email) {
-  const response = await fetch('/api/auth/link', {
+  await request('/api/auth/link', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
     body: JSON.stringify({ email }),
   });
-
-  if (!response.ok) {
-    throw new Error('The request could not be sent.');
-  }
-
-  return response.json();
+  return {
+    message: GENERIC_LINK_ACKNOWLEDGEMENT,
+  };
 }
 
 export async function previewLogin(email, password) {

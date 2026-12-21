@@ -1,20 +1,30 @@
 """FastAPI application entrypoint."""
 
 from collections.abc import Awaitable, Callable
+from typing import Annotated
 
-from fastapi import FastAPI, Request, Response
+from fastapi import Depends, FastAPI, Request, Response
 from pydantic import BaseModel
 
 from .auth import router as auth_router
 from .config import Settings, get_settings
 from .identity_provider import create_identity_provider
+from .preview_auth import router as preview_router
 from .tasks import router as tasks_router
+
+SettingsDependency = Annotated[Settings, Depends(get_settings)]
 
 
 class HealthResponse(BaseModel):
     """Readiness response without private data."""
 
     status: str
+
+
+class CapabilityResponse(BaseModel):
+    """Frontend-safe runtime capabilities without secrets or credentials."""
+
+    localPreviewLogin: bool
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -29,10 +39,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         resolved_settings,
     )
     application.include_router(auth_router)
-    if resolved_settings.local_preview:
-        from .preview_auth import router as preview_router
-
-        application.include_router(preview_router)
+    application.include_router(preview_router)
     application.include_router(tasks_router)
     return application
 
@@ -56,3 +63,13 @@ async def strip_callback_proof_from_scope(
 async def health() -> HealthResponse:
     """Report API readiness for BuildIQ."""
     return HealthResponse(status="ok")
+
+
+@app.get(
+    "/api/capabilities",
+    response_model=CapabilityResponse,
+    tags=["system"],
+)
+async def capabilities(settings: SettingsDependency) -> CapabilityResponse:
+    """Return frontend-safe feature flags for the current runtime."""
+    return CapabilityResponse(**settings.frontend_capabilities)

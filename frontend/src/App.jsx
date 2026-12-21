@@ -1,103 +1,201 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { fetchTasks } from './api.js';
+import { fetchCapabilities, fetchTasks } from './api.js';
 import SignIn from './SignIn.jsx';
 import TaskList from './TaskList.jsx';
 import './styles.css';
 
 const SIGN_IN_REASONS = {
   expired: 'That sign-in link expired. Request a fresh link to continue.',
-  fresh_link_required: 'Request a fresh link to sign in.',
+  fresh_link_required:
+    'That sign-in link was already used or could not be verified. ' +
+    'Request a fresh link to continue.',
   temporary: 'Sign-in verification is temporarily unavailable.',
 };
 
 export default function App({ initialReason = '' }) {
   const [tasks, setTasks] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isSignedIn, setIsSignedIn] = useState(false);
+  const [view, setView] = useState('loading');
+  const [capabilities, setCapabilities] = useState({ localPreviewLogin: false });
   const [errorMessage, setErrorMessage] = useState('');
+  const [theme, setTheme] = useState('light');
+  const headingRef = useRef(null);
   const guidance =
     SIGN_IN_REASONS[initialReason] || 'Sign in to manage your private list.';
 
-  async function loadTasks({ showLoading = true } = {}) {
+  const loadTasks = useCallback(async ({ showLoading = false } = {}) => {
     if (showLoading) {
-      setIsLoading(true);
+      setView('loading');
     }
     setErrorMessage('');
     try {
       const result = await fetchTasks();
       setTasks(result);
-      setIsSignedIn(true);
+      setView('tasks');
     } catch (error) {
       if (error.status === 401) {
-        setIsSignedIn(false);
+        setTasks([]);
+        setView('signin');
       } else {
         setErrorMessage(error.message);
+        setView('listError');
       }
-    } finally {
-      setIsLoading(false);
     }
+  }, []);
+
+  function handleSessionLost() {
+    setTasks([]);
+    setErrorMessage('');
+    setView('signin');
   }
 
   useEffect(() => {
     let isCurrent = true;
 
-    fetchTasks()
-      .then((result) => {
-        if (isCurrent) {
-          setTasks(result);
-          setIsSignedIn(true);
-        }
-      })
-      .catch((error) => {
-        if (!isCurrent) {
-          return;
-        }
-        if (error.status === 401) {
-          setIsSignedIn(false);
-        } else {
-          setErrorMessage(error.message);
-        }
-      })
-      .finally(() => {
-        if (isCurrent) {
-          setIsLoading(false);
-        }
-      });
+    async function bootstrap() {
+      const runtimeCapabilities = await fetchCapabilities();
+      if (!isCurrent) {
+        return;
+      }
+      setCapabilities(runtimeCapabilities);
+      await loadTasks({ showLoading: true });
+    }
+
+    bootstrap().catch((error) => {
+      if (isCurrent) {
+        setErrorMessage(error.message);
+        setView('listError');
+      }
+    });
 
     return () => {
       isCurrent = false;
     };
-  }, []);
+  }, [loadTasks]);
 
-  if (isLoading) {
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
+
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, [view]);
+
+  if (view === 'loading') {
     return (
-      <main className="app-shell">
-        <section className="signin-panel" aria-label="Loading">
-          <p className="guidance">Loading your list.</p>
+      <AppShell
+        currentView="Loading"
+        theme={theme}
+        onToggleTheme={() => setTheme(nextTheme(theme))}
+      >
+        <section className="state-panel" aria-labelledby="loading-title">
+          <h1 id="loading-title" ref={headingRef} tabIndex="-1">
+            Loading your list
+          </h1>
+          <p className="guidance">Checking your private workspace.</p>
         </section>
-      </main>
+      </AppShell>
     );
   }
 
-  if (!isSignedIn) {
+  if (view === 'signin') {
     return (
-      <SignIn
-        guidance={guidance}
-        errorMessage={errorMessage}
-        onSignedIn={() => loadTasks({ showLoading: false })}
-      />
+      <AppShell
+        currentView="Sign in"
+        theme={theme}
+        onToggleTheme={() => setTheme(nextTheme(theme))}
+      >
+        <SignIn
+          guidance={guidance}
+          errorMessage={errorMessage}
+          headingRef={headingRef}
+          localPreviewLogin={capabilities.localPreviewLogin}
+          onSignedIn={() => loadTasks({ showLoading: false })}
+        />
+      </AppShell>
+    );
+  }
+
+  if (view === 'listError') {
+    return (
+      <AppShell
+        currentView="List unavailable"
+        theme={theme}
+        onToggleTheme={() => setTheme(nextTheme(theme))}
+      >
+        <section className="state-panel" aria-labelledby="list-error-title">
+          <p className="eyebrow">Private workspace</p>
+          <h1 id="list-error-title" ref={headingRef} tabIndex="-1">
+            My to-do list
+          </h1>
+          <p className="error" role="alert">
+            {errorMessage || 'The list could not be loaded.'}
+          </p>
+          <button type="button" onClick={() => loadTasks({ showLoading: true })}>
+            Retry
+          </button>
+        </section>
+      </AppShell>
     );
   }
 
   return (
-    <main className="app-shell task-shell">
+    <AppShell
+      currentView="My to-do list"
+      theme={theme}
+      onToggleTheme={() => setTheme(nextTheme(theme))}
+    >
       <TaskList
         tasks={tasks}
+        headingRef={headingRef}
         onTasksChange={setTasks}
         onReload={loadTasks}
-        errorMessage={errorMessage}
+        onSessionLost={handleSessionLost}
       />
-    </main>
+    </AppShell>
   );
+}
+
+function AppShell({ children, currentView, theme, onToggleTheme }) {
+  return (
+    <>
+      <a className="skip-link" href="#main-content">
+        Skip to main content
+      </a>
+      <div className="app-shell">
+        <header className="shell-header" aria-label="Application">
+          <a className="brand" href="#main-content" aria-label="Private workspace">
+            <span className="brand-mark" aria-hidden="true">
+              ✓
+            </span>
+            <span>Private workspace</span>
+          </a>
+          <div className="shell-tools">
+            <span className="view-label" aria-live="polite">
+              {currentView}
+            </span>
+            <button
+              type="button"
+              className="theme-toggle"
+              aria-pressed={theme === 'dark'}
+              onClick={onToggleTheme}
+            >
+              {theme === 'dark' ? 'Light' : 'Dark'}
+            </button>
+          </div>
+        </header>
+        <main id="main-content" className="main-content">
+          {children}
+        </main>
+        <footer className="privacy-footer">
+          Private task titles stay in this workspace and are never shown on
+          sign-in screens.
+        </footer>
+      </div>
+    </>
+  );
+}
+
+function nextTheme(theme) {
+  return theme === 'dark' ? 'light' : 'dark';
 }
